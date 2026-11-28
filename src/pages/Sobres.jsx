@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useEffect, useState, useCallback } from 'react'
 import { sb, TIPOS, METALES, cargarListas, errorMsg, fecha, fechaCorta, hechura, gramos, num, fotoUrl, ir, estadoTexto, resolverTallerista, colorCliente, colorTallerista, hoyAR } from '../lib'
 import { useTiempoReal } from '../tiempoReal'
@@ -441,6 +442,12 @@ function Tarjeta({ t, abrir, marcado, marcar }) {
 
   const nombres = t.items.map((i) => i.nombre || i.descripcion).filter(Boolean)
   const [foto, setFoto] = useState(null)
+  useEffect(() => {
+    if (!foto) return
+    const tecla = (e) => { if (e.key === 'Escape') setFoto(null) }
+    document.addEventListener('keydown', tecla)
+    return () => document.removeEventListener('keydown', tecla)
+  }, [foto])
   async function verFoto(e) {
     e.stopPropagation(); e.preventDefault()
     const url = await fotoUrl(t.foto_path)
@@ -469,11 +476,16 @@ function Tarjeta({ t, abrir, marcado, marcar }) {
         </div>
         {t.foto_path && <a href="#" className="ver-foto" onClick={verFoto}>Ver foto</a>}
       </div>
-      {foto && (
-        <div className="foto-ampliada" onClick={(e) => { e.stopPropagation(); setFoto(null) }}>
-          <img src={foto} alt={'Foto del sobre ' + t.nro_sobre} />
+      {/* Ventana emergente a pantalla completa (fuera del recuadro, para que no quede chica adentro) */}
+      {foto && createPortal(
+        <div className="foto-ampliada foto-emergente" onClick={(e) => { e.stopPropagation(); setFoto(null) }} role="dialog" aria-label={'Foto del sobre ' + t.nro_sobre}>
+          <div className="foto-emergente-cab">
+            <b>Sobre {t.nro_sobre}</b><span>{t.cliente}</span>
+          </div>
+          <img src={foto} alt={'Foto del sobre ' + t.nro_sobre} onClick={(e) => e.stopPropagation()} />
           <button className="cerrar-foto" aria-label="Cerrar" onClick={(e) => { e.stopPropagation(); setFoto(null) }}>×</button>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   )

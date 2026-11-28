@@ -716,3 +716,10 @@ input:not([type=checkbox]):not([type=radio]), select { min-height: 42px; }
 .tile.compacta .tile-pie { margin-top: auto; }
 @media (min-width: 761px) { .facturacion .tabla-scroll { overflow: visible; } }
 @media (max-width: 760px) { .planilla-fact th { position: static; } }
+
+/* Foto del sobre en ventana emergente grande */
+.foto-emergente { flex-direction: column; gap: .6rem; padding: 3.2rem 1rem 1rem; z-index: 90; background: rgba(5,10,10,.96); }
+.foto-emergente img { max-width: min(96vw, 1400px); max-height: calc(100vh - 5rem); width: auto; height: auto; object-fit: contain; border-radius: 8px; box-shadow: 0 20px 60px #000a; cursor: default; background: #111; }
+.foto-emergente-cab { position: absolute; top: .9rem; left: 1rem; color: #fff; display: flex; gap: .6rem; align-items: baseline; font-family: var(--f-body); }
+.foto-emergente-cab b { font-family: var(--f-display); font-size: 1.2rem; }
+.foto-emergente-cab span { opacity: .8; font-size: .9rem; }
