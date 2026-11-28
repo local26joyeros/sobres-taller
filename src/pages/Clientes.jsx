@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
-import { sb, ESTADOS, errorMsg, fecha, fechaCorta, gramos, plata, num, ir } from '../lib'
+import { sb, ESTADOS, errorMsg, fecha, fechaCorta, gramos, gramosFino, plata, num, ir } from '../lib'
 
 const COLS = [
   ['hechuras', 'Hechuras ($)', 'p'],
@@ -9,7 +9,8 @@ const COLS = [
   ['platino', 'Platino', 'g'],
   ['plata_fina', 'Plata fina', 'g'],
 ]
-const fmt = (tipo, v) => (tipo === 'g' ? gramos(v) : plata(v))
+const FINOS = ['oro_fino', 'plata_fina', 'platino']
+const fmt = (tipo, v, k) => (tipo === 'g' ? (FINOS.includes(k) ? gramosFino(v) : gramos(v)) : plata(v))
 const TIPOS_MOV = {
   apertura: 'Saldo inicial',
   facturacion: 'Facturación',
@@ -68,7 +69,7 @@ export function ListaClientes({ sinTitulo }) {
             {visibles.map((f) => (
               <tr key={f.cliente_id} className="clic" onClick={() => ir('clientes', { id: f.cliente_id })}>
                 <td><b>{f.nombre}</b></td>
-                {COLS.map(([k, , t]) => <td key={k} className={'d' + (Number(f[k]) < 0 ? ' negativo' : '')}>{Number(f[k]) ? fmt(t, f[k]) : '—'}</td>)}
+                {COLS.map(([k, , t]) => <td key={k} className={'d' + (Number(f[k]) < 0 ? ' negativo' : '')}>{Number(f[k]) ? fmt(t, f[k], k) : '—'}</td>)}
               </tr>
             ))}
           </tbody>
@@ -176,7 +177,7 @@ function Cuenta({ id }) {
         <div className="saldos">
           {COLS.map(([k, t, tipo]) => (
             <div key={k} className={'saldo' + (Number(saldo?.[k]) < 0 ? ' negativo' : '')}>
-              <span>{t}</span><b>{fmt(tipo, saldo?.[k] || 0)}</b>
+              <span>{t}</span><b>{fmt(tipo, saldo?.[k] || 0, k)}</b>
             </div>
           ))}
         </div>
@@ -193,14 +194,14 @@ function Cuenta({ id }) {
                   <tr key={m.id}>
                     <td>{fechaCorta(m.fecha)}</td>
                     <td>{TIPOS_MOV[m.tipo]}{m.nota ? <div className="meta">{m.nota}</div> : null}</td>
-                    {COLS.map(([k, , t]) => <td key={k} className={'d' + (Number(m[k]) < 0 ? ' negativo' : '')}>{Number(m[k]) ? fmt(t, m[k]) : ''}</td>)}
+                    {COLS.map(([k, , t]) => <td key={k} className={'d' + (Number(m[k]) < 0 ? ' negativo' : '')}>{Number(m[k]) ? fmt(t, m[k], k) : ''}</td>)}
                     <td className="no-print">{m.tipo !== 'facturacion' && <button className="btn-link" onClick={() => borrarMov(m)} title="Borrar">×</button>}</td>
                   </tr>
                 )
               })}
             </tbody>
             <tfoot>
-              <tr><td colSpan={2}>Saldo</td>{COLS.map(([k, , t]) => <td key={k} className="d">{fmt(t, acum[k])}</td>)}<td className="no-print"></td></tr>
+              <tr><td colSpan={2}>Saldo</td>{COLS.map(([k, , t]) => <td key={k} className="d">{fmt(t, acum[k], k)}</td>)}<td className="no-print"></td></tr>
             </tfoot>
           </table>
         </div>

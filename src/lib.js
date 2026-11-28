@@ -57,7 +57,8 @@ export const num = (s) => {
 export const fino = (metal, peso) => {
   const p = num(peso)
   if (p === null || Number.isNaN(p)) return null
-  return metal === 'oro' ? Math.round(p * 0.825 * 10) / 10 : p
+  // Fino siempre con un decimal (oro: 18k × 0,825; plata y platino ya se cargan finos)
+  return Math.round((metal === 'oro' ? p * 0.825 : p) * 10) / 10
 }
 
 export const errorMsg = (e) => {

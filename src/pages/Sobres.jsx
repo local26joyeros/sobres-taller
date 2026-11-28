@@ -439,35 +439,42 @@ function Tarjeta({ t, abrir, marcado, marcar }) {
   const alerta = alertaSobre(t)
   const roja = alerta?.roja
 
+  const nombres = t.items.map((i) => i.nombre || i.descripcion).filter(Boolean)
+  const [foto, setFoto] = useState(null)
+  async function verFoto(e) {
+    e.stopPropagation(); e.preventDefault()
+    const url = await fotoUrl(t.foto_path)
+    if (url) setFoto(url)
+  }
+
   return (
-    <div className={'card sobre tile' + (marcado ? ' marcado' : '') + (roja ? ' alerta' : '')} style={{ '--cliente': roja ? 'var(--alerta)' : colorCliente(t.cliente_id) }} onClick={abrir} role="button" title={t.cliente}>
+    <div className={'card sobre tile compacta' + (marcado ? ' marcado' : '') + (roja ? ' alerta' : '')} style={{ '--cliente': roja ? 'var(--alerta)' : colorCliente(t.cliente_id) }} onClick={abrir} role="button" title={t.cliente}>
       <div className="tile-cab">
         {marcado !== null && marcado !== undefined && (
           <input type="checkbox" className="check-sobre" checked={marcado} onClick={(e) => e.stopPropagation()} onChange={(e) => marcar(e.target.checked)} aria-label={'Elegir sobre ' + t.nro_sobre} />
         )}
-        <div className="tile-titulo">
-          <div className="nro">Sobre {t.nro_sobre}</div>
-          <div className="tile-cliente">{t.cliente}</div>
+        <span className="nro">{t.nro_sobre}</span>
+        <span className="tile-cliente">{t.cliente}</span>
+      </div>
+      {nombres.length > 0 && <div className="tile-items">{nombres.join(' · ')}</div>}
+      {roja && <div className="tile-alerta" title={alerta.taller ? 'Reclamar al tallerista' : 'Reclamar respuesta al cliente'}>⚠ Reclamar · {alerta.dias} días</div>}
+      {!roja && alerta?.prorroga && <div className="tile-prorroga">Prórroga hasta {dma(t.prorroga_hasta)}</div>}
+      <div className="tile-pie">
+        <div className="tile-estados">
+          {pendientes > 0 && <span className="estado-tile est-pend">Pendiente{pendientes > 1 ? ` (${pendientes})` : ''}</span>}
+          {lineas.map((l) => <span key={l.id || 0} className="estado-tile est-tall" title={'En taller desde ' + dma(l.desde)}>{l.nombre} · {dma(l.desde).slice(0, 5)}</span>)}
+          {t.estado === 'listo_para_facturar' && <span className="estado-tile est-listo">Listo</span>}
+          {(t.estado === 'facturado' || t.estado === 'entregado') && <span className="estado-tile est-fact">{t.estado === 'entregado' ? 'Entregado' : 'Fact. ' + t.factura_id}</span>}
+          {t.estado === 'rechazado' && <span className="estado-tile est-fact">{otro}</span>}
         </div>
+        {t.foto_path && <a href="#" className="ver-foto" onClick={verFoto}>Ver foto</a>}
       </div>
-      <div className="tile-estados">
-        {pendientes > 0 && <span className="estado-tile est-pend">Pendiente</span>}
-        {lineas.length > 0 && <span className="estado-tile est-tall">En taller</span>}
-        {t.estado === 'listo_para_facturar' && <span className="estado-tile est-listo">Listo para facturar</span>}
-        {(t.estado === 'facturado' || t.estado === 'entregado') && <span className="estado-tile est-fact">{t.estado === 'entregado' ? 'Entregado' : 'Facturado'}</span>}
-      </div>
-      <div className="tile-cuerpo">
-        {roja && <div className="tile-alerta">⚠ Reclamar {alerta.taller ? 'al tallerista' : 'respuesta al cliente'} · {alerta.dias} días</div>}
-        {!roja && alerta?.prorroga && <div className="tile-prorroga">Prórroga hasta {dma(t.prorroga_hasta)}</div>}
-        {lineas.map((l) => (
-          <div key={l.id || 0} className="tile-linea">
-            <b>{l.nombre}</b><span>desde {dma(l.desde)}</span>
-          </div>
-        ))}
-        {pendientes > 0 && <div className="tile-linea"><b>Presupuesto pendiente</b>{pendientes > 1 && <span>{pendientes} ítems</span>}</div>}
-        {t.factura_id && <div className="tile-linea"><b>Factura N.º {t.factura_id}</b><span>{dma(t.facturado_en?.slice(0, 10))}</span></div>}
-        {t.estado === 'rechazado' && <div className="tile-linea"><b>{otro}</b></div>}
-      </div>
+      {foto && (
+        <div className="foto-ampliada" onClick={(e) => { e.stopPropagation(); setFoto(null) }}>
+          <img src={foto} alt={'Foto del sobre ' + t.nro_sobre} />
+          <button className="cerrar-foto" aria-label="Cerrar" onClick={(e) => { e.stopPropagation(); setFoto(null) }}>×</button>
+        </div>
+      )}
     </div>
   )
 }

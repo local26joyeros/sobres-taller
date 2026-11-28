@@ -643,3 +643,76 @@ input:not([type=checkbox]):not([type=radio]), select { min-height: 42px; }
 .btn:hover:not(:disabled) { border-color: var(--oro); }
 .btn.primario:hover, .btn.ok:hover { filter: brightness(1.08); }
 .btn.ok { border-radius: 10px; }
+
+/* ===== Facturación: planilla compacta ===== */
+.facturacion h1 { margin-bottom: .6rem; }
+.fact-arriba { display: flex; flex-wrap: wrap; gap: .8rem; align-items: stretch; margin-bottom: .7rem; }
+.fact-arriba .cliente-facturando { margin: 0; flex: 1 1 320px; padding: 8px 12px; }
+.fact-arriba .cliente-facturando b { font-size: 19px; }
+.fact-arriba .elegir-cliente { flex: 1 1 420px; }
+.btn.chico { min-height: 0; padding: .35rem .7rem; font-size: .85rem; }
+.nro-manual { flex: 0 1 300px; display: flex; align-items: center; padding: 8px 12px; background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); }
+.nro-manual label { width: 100%; }
+.nro-manual-fila { display: flex; gap: .4rem; }
+.nro-manual-fila input { flex: 1; min-width: 0; min-height: 36px !important; }
+.nro-manual-fila .btn { min-height: 36px; padding: .3rem .8rem; }
+.planilla-fact { width: 100%; border-collapse: collapse; background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); font-size: .88rem; }
+.planilla-fact th { position: sticky; top: 46px; z-index: 2; background: var(--hundido); color: var(--suave); font-size: .7rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .04em; text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--linea); white-space: nowrap; }
+.planilla-fact td { padding: 2px 6px; border-bottom: 1px solid var(--linea); vertical-align: middle; height: 34px; }
+.planilla-fact tr.sobre-ini td { border-top: 2px solid var(--borde); }
+.planilla-fact tbody tr:first-child td { border-top: 0; }
+.planilla-fact tr.apagada td { opacity: .45; }
+.planilla-fact .c-check { width: 30px; text-align: center; padding: 0 4px; }
+.planilla-fact .c-check input { width: 18px; height: 18px; margin: 0; }
+.planilla-fact .c-sobre { width: 92px; white-space: nowrap; vertical-align: top; padding-top: 7px; }
+.planilla-fact .c-sobre b { font-family: var(--f-display); font-size: 1rem; display: block; }
+.planilla-fact .c-item { max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.planilla-fact .c-item .meta { font-size: .78rem; }
+.planilla-fact input:not([type=checkbox]), .planilla-fact select { min-height: 28px !important; height: 28px; padding: 2px 6px; font-size: .88rem; border-radius: 6px; background: var(--papel); }
+.planilla-fact input.num { width: 82px; text-align: right; }
+.planilla-fact .c-peso input { width: 70px; }
+.planilla-fact .c-metal select { width: 92px; }
+.planilla-fact .c-item input { width: 100%; min-width: 120px; }
+.planilla-fact .hech { display: flex; gap: 4px; align-items: center; }
+.planilla-fact .selector-moneda { border-radius: 6px; }
+.planilla-fact .selector-moneda button { padding: 0 6px; min-width: 2.1rem; height: 28px; font-size: .78rem; }
+.planilla-fact .c-fino { white-space: nowrap; font-weight: 600; color: var(--oro); width: 70px; }
+.planilla-fact .fila-devolucion td { background: var(--rojo-claro); height: 26px; }
+.planilla-fact .devolucion { color: var(--rojo); font-weight: 700; font-size: .8rem; }
+.modo-mini { display: inline-block; border: 0; background: none; padding: 0; margin: 1px 6px 0 0; font: inherit; font-size: .72rem; color: var(--oro); cursor: pointer; text-decoration: underline; min-height: 0; }
+.modo-mini.quitar { color: var(--rojo); }
+.nuevo-tag { font-size: .68rem; font-weight: 700; color: var(--oro); background: var(--oro-claro); border-radius: 99px; padding: 0 6px; margin: 1px 0 2px; display: inline-block; }
+.planilla-fact tr.nuevo td { background: color-mix(in srgb, var(--oro-claro) 40%, var(--papel)); }
+.pie-fact { position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem;
+  margin-top: .7rem; padding: .6rem .9rem; background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); box-shadow: 0 -6px 18px rgba(15,40,45,.08); }
+.totales-mini { display: flex; flex-wrap: wrap; gap: 1.1rem; }
+.totales-mini span { display: flex; flex-direction: column; }
+.totales-mini small { font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); }
+.totales-mini b { font-variant-numeric: tabular-nums; font-size: .98rem; }
+@media (max-width: 760px) {
+  .planilla-fact th { top: 44px; }
+  .planilla-fact .c-item { max-width: 120px; }
+  .planilla-fact input.num { width: 66px; }
+}
+
+/* ===== Sobres: recuadros compactos ===== */
+.lista { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .55rem; }
+.card.sobre.tile.compacta { min-height: 0; padding: .55rem .65rem .5rem; gap: .3rem; border-radius: 10px; }
+.tile.compacta .tile-cab { gap: .45rem; align-items: baseline; flex-wrap: wrap; }
+.tile.compacta .nro { font-size: 1.15rem; line-height: 1.1; }
+.tile.compacta .tile-cliente { font-size: .8rem; font-weight: 600; opacity: .9; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+.tile.compacta .check-sobre { width: 1.05rem !important; height: 1.05rem !important; align-self: center; }
+.tile-items { font-size: .92rem; font-weight: 600; line-height: 1.25; background: #00000026; border-radius: 6px; padding: .25rem .45rem;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tile.compacta .tile-alerta, .tile.compacta .tile-prorroga { font-size: .78rem; padding: .2rem .45rem; border-radius: 6px; }
+.tile-pie { display: flex; align-items: flex-end; justify-content: space-between; gap: .4rem; }
+.tile.compacta .tile-estados { gap: .2rem; min-width: 0; }
+.tile.compacta .estado-tile { font-size: .68rem; padding: .08rem .4rem; border-width: 1px; white-space: nowrap; }
+.ver-foto { flex: none; color: #fff; font-size: .78rem; font-weight: 700; text-decoration: underline; padding: .1rem .2rem; border-radius: 4px; }
+.ver-foto:hover { background: #ffffff2e; }
+.grupos-cliente { gap: .9rem; }
+.grupo-cliente-cab { margin-bottom: .35rem; font-size: .95rem; }
+.tile.compacta .tile-pie { margin-top: auto; }
+@media (min-width: 761px) { .facturacion .tabla-scroll { overflow: visible; } }
+@media (max-width: 760px) { .planilla-fact th { position: static; } }

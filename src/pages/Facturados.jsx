@@ -2,7 +2,7 @@ import { Fragment, useEffect, useState } from 'react'
 import { sb, METALES, cargarListas, errorMsg, fecha, fechaCorta, gramos, gramosFino, hechura, plata } from '../lib'
 
 const COLS = [['hechuras', 'Hechuras ($)', 'p'], ['dolares', 'Dólares', 'p'], ['oro_fino', 'Oro fino', 'g'], ['granalla', 'Granalla', 'g'], ['platino', 'Platino', 'g'], ['plata_fina', 'Plata fina', 'g']]
-const valor = (tipo, v, k) => (!v ? '—' : k === 'oro_fino' ? gramosFino(v) : tipo === 'g' ? gramos(v) : plata(v))
+const valor = (tipo, v, k) => (!v ? '—' : ['oro_fino', 'plata_fina', 'platino'].includes(k) ? gramosFino(v) : tipo === 'g' ? gramos(v) : plata(v))
 
 const hoy = () => new Date().toISOString().slice(0, 10)
 const haceDias = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10)
@@ -145,7 +145,7 @@ export default function Facturados({ params }) {
                       {r.devolucion ? <td colSpan={4} className="d devolucion">Devolución</td> : <>
                         <td className="d">{r.metal === 'oro' ? gramos(r.peso) : '—'}</td>
                         <td className="d">{r.metal === 'oro' ? gramosFino(r.peso_fino) : '—'}</td>
-                        <td className="d">{r.metal && r.metal !== 'oro' && r.peso_fino != null ? `${gramos(r.peso_fino)} ${METALES[r.metal].toLowerCase()}` : '—'}</td>
+                        <td className="d">{r.metal && r.metal !== 'oro' && r.peso_fino != null ? `${gramosFino(r.peso_fino)} ${METALES[r.metal].toLowerCase()}` : '—'}</td>
                         <td className="d">{hechura(r.hechura, r.moneda)}</td>
                       </>}
                     </tr>
@@ -158,8 +158,8 @@ export default function Facturados({ params }) {
                   <td className="d">{gramos(sum((r) => (r.metal === 'oro' ? r.peso : 0)))}</td>
                   <td className="d">{gramosFino(sum((r) => (r.metal === 'oro' ? r.peso_fino : 0)))}</td>
                   <td className="d">
-                    {sum((r) => (r.metal === 'plata' ? r.peso_fino : 0)) > 0 && <div>{gramos(sum((r) => (r.metal === 'plata' ? r.peso_fino : 0)))} plata</div>}
-                    {sum((r) => (r.metal === 'platino' ? r.peso_fino : 0)) > 0 && <div>{gramos(sum((r) => (r.metal === 'platino' ? r.peso_fino : 0)))} platino</div>}
+                    {sum((r) => (r.metal === 'plata' ? r.peso_fino : 0)) > 0 && <div>{gramosFino(sum((r) => (r.metal === 'plata' ? r.peso_fino : 0)))} plata</div>}
+                    {sum((r) => (r.metal === 'platino' ? r.peso_fino : 0)) > 0 && <div>{gramosFino(sum((r) => (r.metal === 'platino' ? r.peso_fino : 0)))} platino</div>}
                   </td>
                   <td className="d">
                     {moneda !== 'USD' && <div>$ {plata(sum((r) => (r.moneda === 'ARS' ? r.hechura : 0)))}</div>}
