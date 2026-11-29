@@ -108,6 +108,9 @@ export default function Sobres({ params }) {
 
   const recargarListas = () => cargarListas().then(setListas)
   useEffect(() => { cargar(); setMarcados([]); setDetalleId(null) }, [cargar])
+  // Enlace directo a un sobre (lo usa el bot de Telegram): #/sobres?tab=todos&sobre=<id>
+  const sobreParam = Number(params.get('sobre')) || null
+  useEffect(() => { if (sobreParam) setDetalleId(sobreParam) }, [sobreParam, cargar])
   // Se actualiza solo cuando cambia algo (sin recargar la página)
   const [version, setVersion] = useState(0)
   useTiempoReal(() => { cargar(true); setVersion((v) => v + 1) }, ['trabajos', 'items', 'traspasos_taller', 'talleristas'])
