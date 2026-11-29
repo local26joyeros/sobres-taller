@@ -5,13 +5,13 @@
 // Al confirmar crea el sobre con crear_sobre() y sube las fotos al mismo lugar que el sitio.
 //
 // Configuración (una vez): GET ?configurar=<bot_config.secreto> → registra el webhook en Telegram.
-// Token del bot: secreto de la Edge Function TELEGRAM_SOBRES_TOKEN.
+// Token del bot: secreto de la Edge Function TELEGRAM_SOBRES_TOKEN, o la columna bot_config.token.
 import postgres from "npm:postgres@3.4.5";
 import { createClient } from "npm:@supabase/supabase-js@2.57.0";
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 1 });
-const TOKEN = Deno.env.get("TELEGRAM_SOBRES_TOKEN") ?? "";
-const API = `https://api.telegram.org/bot${TOKEN}`;
+// Token del bot: secreto TELEGRAM_SOBRES_TOKEN o, si no está, bot_config.token (tabla sin acceso desde la app)
+let TOKEN = Deno.env.get("TELEGRAM_SOBRES_TOKEN") ?? "";
 const SITIO = "https://local26.vercel.app/sobres/";
 const URL_FUNCION = `${Deno.env.get("SUPABASE_URL")}/functions/v1/bot-sobres`;
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -53,7 +53,7 @@ function num(s: string): number {
 }
 
 async function tg(metodo: string, params: Record<string, unknown>) {
-  const r = await fetch(`${API}/${metodo}`, {
+  const r = await fetch(`https://api.telegram.org/bot${TOKEN}/${metodo}`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(params),
   });
   const j = await r.json().catch(() => ({}));
@@ -439,7 +439,9 @@ async function ingresar(b: Borrador) {
 
 // ---------- Entrada ----------
 Deno.serve(async (req) => {
-  const [cfg] = await sql<{ secreto: string; codigo: string; usuario_bot: string | null }[]>`select secreto, codigo, usuario_bot from bot_config where id = 1`;
+  const [cfg] = await sql<{ secreto: string; codigo: string; usuario_bot: string | null; token: string | null }[]>`
+    select secreto, codigo, usuario_bot, token from bot_config where id = 1`;
+  if (!TOKEN && cfg.token) TOKEN = cfg.token;
   const u = new URL(req.url);
 
   // Configuración: registra el webhook en Telegram
