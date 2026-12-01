@@ -5,6 +5,7 @@ import Ingreso from './pages/Ingreso'
 import Sobres from './pages/Sobres'
 import Facturacion from './pages/Facturacion'
 import Facturados from './pages/Facturados'
+import FacturaNueva from './pages/FacturaNueva'
 import Clientes from './pages/Clientes'
 import Talleristas from './pages/Talleristas'
 
@@ -12,6 +13,7 @@ const PAGINAS = [
   ['sobres', 'Sobres'],
   ['ingreso', 'Nuevo ingreso'],
   ['facturacion', 'Facturación'],
+  ['factura-nueva', 'Nueva factura'],
   ['facturados', 'Facturados'],
   ['clientes', 'Clientes'],
   ['talleristas', 'Talleristas'],
@@ -28,12 +30,22 @@ function leerHash() {
 // Barra común a los tres sistemas. Si Sobres se abre en su propia dirección, los enlaces van a la dirección común.
 const HUB = /^sobres-taller/.test(window.location.hostname) ? 'https://local26.vercel.app' : ''
 function Sistemas() {
+  // Boletas que vencen mañana sin pagar (dato de Vencimientos y pagos, en la base de Movimientos)
+  const [vencen, setVencen] = useState(0)
+  useEffect(() => {
+    const leer = () => hub.schema('api').rpc('boletas_vencen_manana').then(({ data }) => setVencen(Number(data) || 0))
+    leer()
+    const t = setInterval(leer, 10 * 60 * 1000)
+    const alVolver = () => { if (document.visibilityState === 'visible') leer() }
+    document.addEventListener('visibilitychange', alVolver)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', alVolver) }
+  }, [])
   return (
     <nav className="sistemas no-print" aria-label="Sistemas">
       <a className="sis-marca" href={HUB + '/'}><i /><span>Local 26</span></a>
       <a className="sis-tab" href={HUB + '/movimientos'}>Movimientos</a>
       <a className="sis-tab activo" href={HUB + '/sobres/'}>Sobres</a>
-      <a className="sis-tab" href={HUB + '/pagos/'}>Vencimientos y pagos</a>
+      <a className="sis-tab" href={HUB + '/pagos/'}>Vencimientos<span className="sis-largo"> y pagos</span>{vencen > 0 && <span className="sis-globo" title={`${vencen} boleta${vencen === 1 ? '' : 's'} vence${vencen === 1 ? '' : 'n'} mañana sin pagar`}>{vencen}</span>}</a>
     </nav>
   )
 }
@@ -132,6 +144,7 @@ export default function App() {
         {pagina === 'sobres' && <Sobres params={params} />}
         {pagina === 'facturacion' && <Facturacion params={params} />}
         {pagina === 'facturados' && <Facturados params={params} />}
+        {pagina === 'factura-nueva' && <FacturaNueva />}
         {pagina === 'clientes' && <Clientes params={params} />}
         {pagina === 'talleristas' && <Talleristas />}
       </main>

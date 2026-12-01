@@ -723,3 +723,46 @@ input:not([type=checkbox]):not([type=radio]), select { min-height: 42px; }
 .foto-emergente-cab { position: absolute; top: .9rem; left: 1rem; color: #fff; display: flex; gap: .6rem; align-items: baseline; font-family: var(--f-body); }
 .foto-emergente-cab b { font-family: var(--f-display); font-size: 1.2rem; }
 .foto-emergente-cab span { opacity: .8; font-size: .9rem; }
+
+/* Globito rojo (estilo iOS) en "Vencimientos y pagos": boletas que vencen mañana sin pagar */
+.sistemas .sis-globo{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;margin-left:5px;
+  border-radius:10px;background:#FF3B30;color:#fff;font-size:11.5px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;
+  transform:translateY(-7px);box-shadow:0 0 0 2px var(--s-bg)}
+
+/* Nueva factura (de cero) */
+.titulo-con-boton{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.titulo-con-boton h1{margin-bottom:0}
+.factura-nueva{display:grid;gap:14px}
+.factura-nueva h1{margin-bottom:0}
+.fn-datos{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end}
+.fn-datos label{display:grid;gap:4px;min-width:180px}
+.fn-tabla input{width:100%}
+.fn-tabla .fn-desc{min-width:220px}
+.fn-tabla .fn-cant{width:110px}
+.fn-tabla .fn-precio{width:170px}
+.fn-tabla .fn-sub{width:150px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fn-tabla .fn-quitar{width:44px;text-align:center}
+.fn-tabla td.d input{text-align:right}
+.fn-precio-caja{display:flex;align-items:center;gap:6px}
+.fn-precio-caja span{color:var(--muted, #5A6A67);font-size:13px}
+.fn-tabla tfoot td{font-weight:700;font-size:16px}
+.fn-total{white-space:nowrap}
+.fn-notas{display:grid;gap:4px;max-width:620px}
+.fn-cuenta{display:flex;align-items:center;gap:8px}
+.fn-notas-imp{margin-top:12px;white-space:pre-wrap}
+.fn-datos label:has(.selector-moneda){min-width:0}
+/* En el celular cada artículo es una tarjetita: descripción arriba y cantidad, precio y subtotal abajo */
+@media (max-width:640px){
+  .fn-tabla thead{display:none}
+  .fn-tabla tbody tr{display:grid;grid-template-columns:72px 1fr auto;gap:6px 10px;padding:10px 0;border-bottom:1px solid var(--line, #D5DEDB)}
+  .fn-tabla tbody td{display:block;border:0;padding:0;width:auto!important;min-width:0!important}
+  .fn-tabla tbody td.fn-desc{grid-column:1 / 3}
+  .fn-tabla tbody td.fn-quitar{grid-column:3;grid-row:1;align-self:center}
+  .fn-tabla tbody td.fn-sub{grid-column:1 / 4;text-align:right;font-weight:600}
+  .fn-tabla tbody td[data-et]::before{content:attr(data-et);display:block;font-size:11px;color:var(--muted, #5A6A67);text-align:left;margin-bottom:2px}
+  .fn-tabla tbody td.fn-sub::before{display:inline;margin-right:8px}
+  .fn-tabla tfoot tr{display:flex;justify-content:space-between}
+  .fn-tabla tfoot td{border:0}
+  .fn-tabla tfoot td:empty{display:none}
+}
+@media (max-width:420px){.sistemas .sis-largo{display:none}}

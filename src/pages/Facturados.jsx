@@ -22,7 +22,7 @@ export default function Facturados({ params }) {
   const [saldos, setSaldos] = useState([])
 
   useEffect(() => {
-    sb.from('facturas').select('id,facturado_en').order('id', { ascending: false }).limit(100).then(({ data }) => setFacturas(data || []))
+    sb.from('facturas').select('id,facturado_en,libre,cliente_nombre,moneda,notas,clientes(nombre)').order('id', { ascending: false }).limit(100).then(({ data }) => setFacturas(data || []))
     cargarListas().then((l) => setClientes(l.clientes))
   }, [])
   useEffect(() => { setFactura(facturaParam) }, [facturaParam])
@@ -94,7 +94,7 @@ export default function Facturados({ params }) {
         <label>Factura
           <select value={factura} onChange={(e) => setFactura(e.target.value)}>
             <option value="">Por fechas</option>
-            {facturas.map((f) => <option key={f.id} value={f.id}>N.º {f.id} — {fecha(f.facturado_en)}</option>)}
+            {facturas.map((f) => <option key={f.id} value={f.id}>N.º {f.id} — {fecha(f.facturado_en)}{f.libre ? ` · ${f.clientes?.nombre || f.cliente_nombre || ''}` : ''}</option>)}
           </select>
         </label>
         {!factura && <>
@@ -114,10 +114,10 @@ export default function Facturados({ params }) {
             <option value="USD">Solo dólares</option>
           </select>
         </label>
-        <button className="btn primario" onClick={() => window.print()} disabled={!filas.length}>Imprimir</button>
+        <button className="btn primario" onClick={() => window.print()} disabled={!filas.length && !fac?.libre}>Imprimir</button>
       </div>
 
-      <div className="hoja">
+      {fac?.libre ? <FacturaLibre fac={fac} Cab={Cab} /> : <div className="hoja">
         <Cab titulo={fac ? 'Factura' : 'Trabajos facturados'} detalle={detalleFactura} nombre={nombreCliente} />
         {error && <div className="error">{error}</div>}
         {cargando ? <div className="vacio">Cargando…</div> : filas.length === 0 ? <div className="vacio">No hay trabajos facturados con estos filtros.</div> : (
@@ -190,7 +190,46 @@ export default function Facturados({ params }) {
             </div>
           )
         })}
-      </div>
+      </div>}
     </section>
+  )
+}
+
+// Factura hecha de cero ("Nueva factura"): artículos con cantidad × precio unitario y el total
+function FacturaLibre({ fac, Cab }) {
+  const [arts, setArts] = useState(null)
+  useEffect(() => {
+    sb.from('factura_articulos').select('*').eq('factura_id', fac.id).order('orden').then(({ data }) => setArts(data || []))
+  }, [fac.id])
+  const signo = fac.moneda === 'USD' ? 'US$' : '$'
+  const total = (arts || []).reduce((s, a) => s + Number(a.subtotal || 0), 0)
+  const cant = (v) => String(Number(v)).replace('.', ',')
+  return (
+    <div className="hoja">
+      <Cab titulo="Factura" detalle={`Factura N.º ${fac.id} — ${fecha(fac.facturado_en)}`} nombre={fac.clientes?.nombre || fac.cliente_nombre} />
+      {!arts ? <div className="vacio">Cargando…</div> : (
+        <div className="tabla-scroll">
+          <table className="tabla impresion fact">
+            <thead>
+              <tr><th>Descripción</th><th className="d">Cantidad</th><th className="d">Precio unitario</th><th className="d">Subtotal</th></tr>
+            </thead>
+            <tbody>
+              {arts.map((a) => (
+                <tr key={a.id}>
+                  <td>{a.descripcion}</td>
+                  <td className="d">{cant(a.cantidad)}</td>
+                  <td className="d">{signo} {plata(a.precio_unitario)}</td>
+                  <td className="d">{signo} {plata(a.subtotal)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr><td colSpan={3}>Total</td><td className="d">{signo} {plata(total)}</td></tr>
+            </tfoot>
+          </table>
+        </div>
+      )}
+      {fac.notas && <p className="meta fn-notas-imp">{fac.notas}</p>}
+    </div>
   )
 }

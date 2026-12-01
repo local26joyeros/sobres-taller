@@ -207,14 +207,17 @@ export default function Facturacion({ params }) {
     ir('facturados', { factura: data })
   }
 
-  if (cargando) return <section><h1>Facturación</h1><div className="vacio">Cargando…</div></section>
+  if (cargando) return <section><div className="titulo-con-boton"><h1>Facturación</h1><a className="btn primario" href="#/factura-nueva">+ Nueva factura</a></div><div className="vacio">Cargando…</div></section>
 
   const todos = delCliente.length + nuevos.length > 0 && delCliente.every((s) => s.sel) && nuevos.every((n) => n.sel)
   const tildarTodos = (v) => { setSobres((xs) => xs.map((s) => (s.t.cliente_id === clienteId ? { ...s, sel: v } : s))); setNuevos((xs) => xs.map((n) => ({ ...n, sel: v }))) }
 
   return (
     <section className="facturacion">
-      <h1>Facturación</h1>
+      <div className="titulo-con-boton">
+        <h1>Facturación</h1>
+        <a className="btn primario" href="#/factura-nueva">+ Nueva factura</a>
+      </div>
 
       <div className="fact-arriba">
         {cliente ? (
