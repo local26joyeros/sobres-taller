@@ -20,6 +20,7 @@ export const TIPOS = {
   presupuesto: 'Presupuesto',
   taller: 'Taller',
   trabajo_nuevo: 'Trabajo nuevo',
+  devolucion: 'Devolución',
 }
 
 export const METALES = { oro: 'Oro', plata: 'Plata', platino: 'Platino' }

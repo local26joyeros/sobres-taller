@@ -69,6 +69,7 @@ export default function Facturacion({ params }) {
   const [facturando, setFacturando] = useState(false)
   const [nroManual, setNroManual] = useState('')
   const [buscando, setBuscando] = useState(false)
+  const [revision, setRevision] = useState(null) // factura armada, para revisar antes de registrarla
   const campoNro = useRef(null)
 
   async function itemsDe(ids) {
@@ -89,7 +90,7 @@ export default function Facturacion({ params }) {
     setClientesTodos(clis || [])
     const porSobre = await itemsDe((data || []).map((t) => t.id))
     const lista = (data || []).sort((a, b) => porNumero(a.nro_sobre, b.nro_sobre))
-      .map((t) => armarSobre(t, porSobre[t.id] || [], elegidosInicio.length ? elegidosInicio.includes(String(t.id)) : true))
+      .map((t) => armarSobre(t, porSobre[t.id] || [], elegidosInicio.includes(String(t.id))))
     setSobres(lista)
     const deElegidos = lista.find((s) => elegidosInicio.includes(String(s.t.id)))
     const ids = [...new Set(lista.map((s) => s.t.cliente_id))]
@@ -147,8 +148,9 @@ export default function Facturacion({ params }) {
     campoNro.current?.focus()
   }
 
-  // Renglones a facturar (para totales y envío)
+  // Renglones a facturar (para totales y envío): solo los sobres elegidos
   const elegidos = delCliente.filter((s) => s.sel)
+  const disponibles = delCliente.filter((s) => !s.sel)
   const nuevosElegidos = nuevos.filter((n) => n.sel)
   const renglones = []
   elegidos.forEach((s) => {
@@ -198,19 +200,28 @@ export default function Facturacion({ params }) {
       nuevosEnv.push({ nro_sobre: n.nro.trim(), lineas: ls })
     }
     const cant = sobresEnv.length + nuevosEnv.length
-    if (!cant) return setError('No tildaste ningún sobre.')
-    if (!window.confirm(`¿Facturar ${cant} sobre${cant > 1 ? 's' : ''} de ${cliente?.nombre}? Se cargarán en su cuenta.`)) return
+    if (!cant) return setError('No elegiste ningún sobre.')
+    // Renglones tal como van a quedar en la factura, para revisarlos antes de registrarla
+    const filas = []
+    elegidos.forEach((s) => {
+      sobresEnv.find((x) => x.trabajo_id === s.t.id).lineas.forEach((l) => filas.push({ nro: s.t.nro_sobre, ...l }))
+      s.items.filter((x) => x.devolucion).forEach((x) => filas.push({ nro: s.t.nro_sobre, descripcion: nombreItem(x.i), devolucion: true }))
+    })
+    nuevosEnv.forEach((n) => n.lineas.forEach((l) => filas.push({ nro: n.nro_sobre, descripcion: l.nombre, ...l, nuevo: true })))
+    setRevision({ payload: { cliente_id: clienteId, sobres: sobresEnv, nuevos: nuevosEnv }, filas, cant })
+  }
+
+  async function registrar() {
     setFacturando(true)
-    const { data, error } = await sb.rpc('facturar_cliente', { p: { cliente_id: clienteId, sobres: sobresEnv, nuevos: nuevosEnv } })
+    const { data, error } = await sb.rpc('facturar_cliente', { p: revision.payload })
     setFacturando(false)
-    if (error) return setError(errorMsg(error))
+    if (error) { setRevision(null); return setError(errorMsg(error)) }
     ir('facturados', { factura: data })
   }
 
   if (cargando) return <section><div className="titulo-con-boton"><h1>Facturación</h1><a className="btn primario" href="#/factura-nueva">+ Nueva factura</a></div><div className="vacio">Cargando…</div></section>
 
-  const todos = delCliente.length + nuevos.length > 0 && delCliente.every((s) => s.sel) && nuevos.every((n) => n.sel)
-  const tildarTodos = (v) => { setSobres((xs) => xs.map((s) => (s.t.cliente_id === clienteId ? { ...s, sel: v } : s))); setNuevos((xs) => xs.map((n) => ({ ...n, sel: v }))) }
+  const agregarTodos = () => setSobres((xs) => xs.map((s) => (s.t.cliente_id === clienteId ? { ...s, sel: true } : s)))
 
   return (
     <section className="facturacion">
@@ -260,14 +271,27 @@ export default function Facturacion({ params }) {
 
       {cliente && (
         <>
-          {delCliente.length + nuevos.length === 0 ? (
-            <div className="vacio">Este cliente no tiene sobres listos para facturar. Agregá uno por número arriba.</div>
+          {disponibles.length > 0 && (
+            <div className="sobres-disponibles card">
+              <span className="meta">Sobres listos para facturar de {cliente.nombre} — tocá los que van en esta factura:</span>
+              <div className="chips-sobres">
+                {disponibles.map((s) => (
+                  <button key={s.t.id} type="button" className="btn suave chico" onClick={() => cambiarSobre(s.t.id, { sel: true })} title={s.items.map((x) => nombreItem(x.i)).join(' · ')}>
+                    + {s.t.nro_sobre}
+                  </button>
+                ))}
+                {disponibles.length > 1 && <button type="button" className="btn chico" onClick={agregarTodos}>Agregar todos ({disponibles.length})</button>}
+              </div>
+            </div>
+          )}
+          {elegidos.length + nuevos.length === 0 ? (
+            <div className="vacio">{delCliente.length ? 'Todavía no elegiste ningún sobre: tocá sus números arriba o agregá uno por número.' : 'Este cliente no tiene sobres listos para facturar. Agregá uno por número arriba.'}</div>
           ) : (
             <div className="tabla-scroll">
               <table className="planilla-fact">
                 <thead>
                   <tr>
-                    <th className="c-check"><input type="checkbox" checked={todos} onChange={(e) => tildarTodos(e.target.checked)} aria-label="Tildar todos" /></th>
+                    <th className="c-check" title="Destildá para sacar el sobre de esta factura" />
                     <th className="c-sobre">Sobre</th>
                     <th>Ítem</th>
                     <th>Hechura</th>
@@ -277,14 +301,14 @@ export default function Facturacion({ params }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {delCliente.map((s) => {
+                  {elegidos.map((s) => {
                     const cobrables = s.items.filter((x) => !x.devolucion)
                     const devol = s.items.filter((x) => x.devolucion)
                     const filas = (s.completo || !cobrables.length ? 1 : cobrables.length) + devol.length
                     const celdaSobre = (
                       <>
                         <td className="c-check" rowSpan={filas}>
-                          <input type="checkbox" checked={s.sel} onChange={(e) => cambiarSobre(s.t.id, { sel: e.target.checked })} aria-label={`Facturar sobre ${s.t.nro_sobre}`} />
+                          <input type="checkbox" checked={s.sel} onChange={(e) => cambiarSobre(s.t.id, { sel: e.target.checked })} aria-label={`Sacar el sobre ${s.t.nro_sobre} de esta factura`} title="Destildá para sacarlo de esta factura" />
                         </td>
                         <td className="c-sobre" rowSpan={filas}>
                           <b>{s.t.nro_sobre}</b>
@@ -354,12 +378,72 @@ export default function Facturacion({ params }) {
               <span><small>Platino</small><b>{gramosFino(totalFino('platino'))}</b></span>
             </div>
             <button className="btn primario" onClick={facturar} disabled={facturando || !(elegidos.length + nuevosElegidos.length)}>
-              {facturando ? 'Facturando…' : `Facturar a ${cliente.nombre}`}
+              {`Revisar factura de ${cliente.nombre}`}
             </button>
           </div>
         </>
       )}
+      {revision && (
+        <RevisionFactura r={revision} cliente={cliente} totales={{ ars: totalH('ARS'), usd: totalH('USD'), oro: totalFino('oro'), plata: totalFino('plata'), platino: totalFino('platino') }}
+          onVolver={() => setRevision(null)} onConfirmar={registrar} guardando={facturando} />
+      )}
       {!cliente && clientes.length === 0 && <div className="vacio">No hay sobres listos para facturar. Podés agregar uno por número.</div>}
     </section>
+  )
+}
+
+// Vista previa de la factura: se revisa y recién al confirmar se registra
+function RevisionFactura({ r, cliente, totales, onVolver, onConfirmar, guardando }) {
+  const g = (v) => (v == null ? '—' : gramosFino(v))
+  return (
+    <div className="modal-fondo" onClick={(e) => e.target === e.currentTarget && !guardando && onVolver()}>
+      <div className="modal card revision-factura">
+        <h2>Revisá la factura antes de registrarla</h2>
+        <div className="meta">Cliente: <b>{cliente?.nombre}</b> · {r.cant} sobre{r.cant > 1 ? 's' : ''} · todavía no se registró nada</div>
+        <div className="tabla-scroll">
+          <table className="tabla fact">
+            <thead>
+              <tr><th>Sobre</th><th>Ítem</th><th className="d">Peso</th><th className="d">Fino</th><th className="d">Hechura</th></tr>
+            </thead>
+            <tbody>
+              {r.filas.map((f, i) => {
+                const mismo = i > 0 && r.filas[i - 1].nro === f.nro
+                return (
+                  <tr key={i} className={(f.devolucion ? 'fila-devolucion' : '') + (mismo ? ' sigue-sobre' : '')}>
+                    <td><b>{mismo ? '' : f.nro}</b>{!mismo && f.nuevo ? <span className="nuevo-tag">nuevo</span> : null}</td>
+                    <td>{f.descripcion || '—'}</td>
+                    {f.devolucion ? <td colSpan={3} className="d devolucion">Devolución</td> : <>
+                      <td className="d">{f.metal ? `${String(f.peso ?? '—').replace('.', ',')} g ${METALES[f.metal].toLowerCase()}` : '—'}</td>
+                      <td className="d">{f.metal ? g(fino(f.metal, f.peso)) : '—'}</td>
+                      <td className="d">{fmtHechura(f.hechura, f.moneda)}</td>
+                    </>}
+                  </tr>
+                )
+              })}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan={3}>Totales</td>
+                <td className="d">
+                  {totales.oro > 0 && <div>{g(totales.oro)} oro</div>}
+                  {totales.plata > 0 && <div>{g(totales.plata)} plata</div>}
+                  {totales.platino > 0 && <div>{g(totales.platino)} platino</div>}
+                </td>
+                <td className="d">
+                  {totales.ars > 0 && <div>{fmtHechura(totales.ars, 'ARS')}</div>}
+                  {totales.usd > 0 && <div>{fmtHechura(totales.usd, 'USD')}</div>}
+                  {!totales.ars && !totales.usd && '—'}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <p className="meta">Al confirmar, los sobres quedan facturados y los importes se cargan en la cuenta de {cliente?.nombre}.</p>
+        <div className="botones-fila">
+          <button className="btn suave" onClick={onVolver} disabled={guardando}>Volver a editar</button>
+          <button className="btn primario" onClick={onConfirmar} disabled={guardando}>{guardando ? 'Registrando…' : 'Confirmar y registrar factura'}</button>
+        </div>
+      </div>
+    </div>
   )
 }

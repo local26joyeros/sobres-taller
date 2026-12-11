@@ -951,7 +951,7 @@ function ItemDetalle({ it, t, total, ctx, recargar }) {
     ctx.accion(() => rpc('devolver_item', { p_item: it.id, p_tallerista: tall.id }))
   }
 
-  const ESTADO_I = { pendiente: 'Pendiente', taller: it.tallerista ? it.tallerista : 'En taller', listo: 'Listo', rechazado: 'Presupuesto rechazado' }
+  const ESTADO_I = { pendiente: 'Pendiente', taller: it.tallerista ? it.tallerista : 'En taller', listo: 'Listo', rechazado: t.tipo === 'devolucion' ? 'Para devolver' : 'Presupuesto rechazado' }
 
   return (
     <div className="item-detalle">

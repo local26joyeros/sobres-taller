@@ -766,3 +766,22 @@ input:not([type=checkbox]):not([type=radio]), select { min-height: 42px; }
   .fn-tabla tfoot td:empty{display:none}
 }
 @media (max-width:420px){.sistemas .sis-largo{display:none}}
+
+/* Facturación: solo los sobres elegidos; los demás, como botones para sumarlos */
+.sobres-disponibles{display:grid;gap:8px;margin-bottom:10px}
+.chips-sobres{display:flex;flex-wrap:wrap;gap:6px}
+/* Revisión previa de la factura */
+.modal.revision-factura{max-width:820px}
+.revision-factura .tabla-scroll{max-height:60vh;overflow:auto}
+.botones-fila{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+/* Imprimir factura, saldo o ambos */
+.botones-imprimir{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+@media print{
+  body[data-imprimir="factura"] .saldo-cliente{display:none !important}
+  body[data-imprimir="saldo"] .parte-factura{display:none !important}
+  body[data-imprimir="saldo"] .parte-factura + .saldo-cliente{break-before:auto;page-break-before:auto;padding-top:0}
+}
+
+/* Barritas separadoras entre Movimientos | Sobres | Vencimientos y pagos */
+.sistemas .sis-tab + .sis-tab{position:relative}
+.sistemas .sis-tab + .sis-tab::before{content:"";position:absolute;left:-3.5px;top:50%;height:16px;margin-top:-9px;width:1px;background:var(--s-line, #cfd8d5)}

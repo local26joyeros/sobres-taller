@@ -2,10 +2,18 @@ import { Fragment, useEffect, useState } from 'react'
 import { sb, METALES, cargarListas, errorMsg, fecha, fechaCorta, gramos, gramosFino, hechura, plata } from '../lib'
 
 const COLS = [['hechuras', 'Hechuras ($)', 'p'], ['dolares', 'Dólares', 'p'], ['oro_fino', 'Oro fino', 'g'], ['granalla', 'Granalla', 'g'], ['platino', 'Platino', 'g'], ['plata_fina', 'Plata fina', 'g']]
-const valor = (tipo, v, k) => (!v ? '—' : ['oro_fino', 'plata_fina', 'platino'].includes(k) ? gramosFino(v) : tipo === 'g' ? gramos(v) : plata(v))
+const valor = (tipo, v, k) => (!v ? '—' : ['oro_fino', 'plata_fina', 'platino'].includes(k) ? gramosFino(v) : tipo === 'g' ? gramos(v) : plata(v) + (k === 'dolares' ? ' U$s' : ' $'))
 
 const hoy = () => new Date().toISOString().slice(0, 10)
 const haceDias = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10)
+
+// Imprimir la factura, el saldo o los dos (el saldo siempre en hoja aparte)
+function imprimir(modo) {
+  document.body.dataset.imprimir = modo
+  const limpiar = () => { delete document.body.dataset.imprimir; window.removeEventListener('afterprint', limpiar) }
+  window.addEventListener('afterprint', limpiar)
+  window.print()
+}
 
 export default function Facturados({ params }) {
   const facturaParam = params.get('factura') || ''
@@ -114,10 +122,20 @@ export default function Facturados({ params }) {
             <option value="USD">Solo dólares</option>
           </select>
         </label>
-        <button className="btn primario" onClick={() => window.print()} disabled={!filas.length && !fac?.libre}>Imprimir</button>
+        {fac?.libre || !saldos.length ? (
+          <button className="btn primario" onClick={() => imprimir('todo')} disabled={!filas.length && !fac?.libre}>Imprimir</button>
+        ) : (
+          <div className="botones-imprimir">
+            <span className="meta">Imprimir</span>
+            <button className="btn primario" onClick={() => imprimir('factura')} disabled={!filas.length}>Factura</button>
+            <button className="btn primario" onClick={() => imprimir('saldo')}>Saldo</button>
+            <button className="btn primario" onClick={() => imprimir('todo')}>Ambos</button>
+          </div>
+        )}
       </div>
 
       {fac?.libre ? <FacturaLibre fac={fac} Cab={Cab} /> : <div className="hoja">
+        <div className="parte-factura">
         <Cab titulo={fac ? 'Factura' : 'Trabajos facturados'} detalle={detalleFactura} nombre={nombreCliente} />
         {error && <div className="error">{error}</div>}
         {cargando ? <div className="vacio">Cargando…</div> : filas.length === 0 ? <div className="vacio">No hay trabajos facturados con estos filtros.</div> : (
@@ -170,6 +188,7 @@ export default function Facturados({ params }) {
             </table>
           </div>
         )}
+        </div>
 
         {!cargando && saldos.map((c) => {
           const cols = COLS.filter(([k]) => c.anterior[k] || c.facturado[k] || c.actualizado[k])

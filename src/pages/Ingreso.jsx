@@ -57,7 +57,7 @@ export default function Ingreso() {
     items.forEach((it) => {
       if (!it.nombre.trim()) f.add(it.clave + '-nombre')
       if (!it.descripcion.trim()) f.add(it.clave + '-descripcion')
-      if (!it.tallerista.trim()) f.add(it.clave + '-tallerista')
+      if (tipo !== 'devolucion' && !it.tallerista.trim()) f.add(it.clave + '-tallerista')
       if (tipo === 'presupuesto') {
         if (Number.isNaN(num(it.pres.hechura))) f.add(it.clave + '-hechura')
         if (Number.isNaN(num(it.pres.peso))) f.add(it.clave + '-peso')
@@ -103,7 +103,7 @@ export default function Ingreso() {
       }
       let talls = listas.talleristas
       for (const [i, it] of items.entries()) {
-        const id = await resolverTallerista(it.tallerista, talls)
+        const id = tipo === 'devolucion' ? null : await resolverTallerista(it.tallerista, talls)
         if (id && !talls.some((x) => x.id === id)) talls = [...talls, { id, nombre: it.tallerista.trim(), activo: true }]
         datos[i].tallerista_id = id
       }
@@ -160,6 +160,7 @@ export default function Ingreso() {
           </div>
           {tipo === 'presupuesto' && <p className="ayuda">Cada ítem queda Pendiente hasta que el cliente acepte o rechace su presupuesto.</p>}
           {tipo === 'trabajo_nuevo' && <p className="ayuda">Pieza nueva que hay que fabricar para el cliente.</p>}
+          {tipo === 'devolucion' && <p className="ayuda">Pieza que se le devuelve al cliente sin trabajo: queda Lista para facturar y va en la factura como “Devolución”, sin cargo. No lleva tallerista.</p>}
         </fieldset>
 
         <div className={'fotos-sobre' + (faltan?.has('fotos') ? ' falta' : '')}>
@@ -195,9 +196,11 @@ export default function Ingreso() {
                 </div>
               )}
               <div className="fila2">
-                <label className={falta(it.clave + '-tallerista')}>Tallerista
-                  <CampoTallerista id={'tall-ing-' + it.clave} valor={it.tallerista} onChange={(v) => cambiarItem(it.clave, { tallerista: v })} talleristas={listas.talleristas} placeholder="Quién va a hacer el trabajo" />
-                </label>
+                {tipo !== 'devolucion' && (
+                  <label className={falta(it.clave + '-tallerista')}>Tallerista
+                    <CampoTallerista id={'tall-ing-' + it.clave} valor={it.tallerista} onChange={(v) => cambiarItem(it.clave, { tallerista: v })} talleristas={listas.talleristas} placeholder="Quién va a hacer el trabajo" />
+                  </label>
+                )}
                 <div className="foto-item">
                   <span className="etiqueta">Foto del ítem (opcional)</span>
                   {it.preview

@@ -45,7 +45,7 @@ function Sistemas() {
       <a className="sis-marca" href={HUB + '/'}><i /><span>Local 26</span></a>
       <a className="sis-tab" href={HUB + '/movimientos'}>Movimientos</a>
       <a className="sis-tab activo" href={HUB + '/sobres/'}>Sobres</a>
-      <a className="sis-tab" href={HUB + '/pagos/'}>Vencimientos<span className="sis-largo"> y pagos</span>{vencen > 0 && <span className="sis-globo" title={`${vencen} boleta${vencen === 1 ? '' : 's'} vence${vencen === 1 ? '' : 'n'} mañana sin pagar`}>{vencen}</span>}</a>
+      <a className="sis-tab" href={HUB + '/pagos/'}>Vencimientos<span className="sis-largo">{'\u00a0'}y pagos</span>{vencen > 0 && <span className="sis-globo" title={`${vencen} boleta${vencen === 1 ? '' : 's'} vence${vencen === 1 ? '' : 'n'} mañana sin pagar`}>{vencen}</span>}</a>
     </nav>
   )
 }

@@ -10,7 +10,7 @@ const COLS = [
   ['plata_fina', 'Plata fina', 'g'],
 ]
 const FINOS = ['oro_fino', 'plata_fina', 'platino']
-const fmt = (tipo, v, k) => (tipo === 'g' ? (FINOS.includes(k) ? gramosFino(v) : gramos(v)) : plata(v))
+const fmt = (tipo, v, k) => (tipo === 'g' ? (FINOS.includes(k) ? gramosFino(v) : gramos(v)) : plata(v) + (k === 'dolares' ? ' U$s' : ' $'))
 const TIPOS_MOV = {
   apertura: 'Saldo inicial',
   facturacion: 'Facturación',

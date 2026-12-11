@@ -1,6 +1,6 @@
 // Bot de Telegram para ingresar sobres desde el celular.
 // Se le manda la foto del sobre y el bot va preguntando lo mismo que la pantalla "Nuevo ingreso" del sitio:
-// número de sobre, cliente, tipo (presupuesto / taller / trabajo nuevo) y, por cada ítem, nombre, descripción,
+// número de sobre, cliente, tipo (presupuesto / taller / trabajo nuevo / devolución) y, por cada ítem, nombre, descripción,
 // presupuesto (hechura, moneda, metal y peso) si corresponde, tallerista y foto opcional del ítem.
 // Al confirmar crea el sobre con crear_sobre() y sube las fotos al mismo lugar que el sitio.
 //
@@ -24,13 +24,13 @@ type Item = {
   tallerista_id?: number | null; tallerista_nombre?: string; foto?: Foto;
 };
 type Datos = {
-  fotos: Foto[]; items: Item[]; nro?: string; tipo?: "presupuesto" | "taller" | "trabajo_nuevo";
+  fotos: Foto[]; items: Item[]; nro?: string; tipo?: "presupuesto" | "taller" | "trabajo_nuevo" | "devolucion";
   cliente_id?: number | null; cliente_nombre?: string; cliente_tmp?: string; volver?: string; grupo?: string;
 };
 type Borrador = { chat_id: number; paso: string; datos: Datos };
 type Boton = { text: string; callback_data?: string; url?: string };
 
-const TIPOS = { presupuesto: "Presupuesto", taller: "Taller", trabajo_nuevo: "Trabajo nuevo" } as const;
+const TIPOS = { presupuesto: "Presupuesto", taller: "Taller", trabajo_nuevo: "Trabajo nuevo", devolucion: "Devolución" } as const;
 const METALES = { oro: "Oro", plata: "Plata", platino: "Platino" } as const;
 
 // ---------- Utilidades ----------
@@ -88,7 +88,7 @@ async function preguntar(b: Borrador) {
         enFilas(clientes.map((c) => ({ text: c.nombre, callback_data: `cli:${c.id}` }))));
     }
     case "tipo":
-      return enviar(chat, "¿<b>Tipo de ingreso</b>?", [Object.entries(TIPOS).map(([k, t]) => ({ text: t, callback_data: `tipo:${k}` }))]);
+      return enviar(chat, "¿<b>Tipo de ingreso</b>?", enFilas(Object.entries(TIPOS).map(([k, t]) => ({ text: t, callback_data: `tipo:${k}` }))));
     case "item_nombre":
       return enviar(chat, `<b>Ítem ${i}</b> · ¿Nombre del ítem? (ej.: Anillo con piedra)`);
     case "item_desc":
@@ -136,7 +136,7 @@ function resumenItem(it: Item, tipo?: string) {
       if (it.metal === "oro") s += ` (fino ${nf1.format(fino("oro", it.peso) ?? 0)} g)`;
     }
   }
-  s += `\n   Tallerista: ${esc(it.tallerista_nombre)}${it.tallerista_id ? "" : " (nuevo)"}`;
+  if (tipo !== "devolucion") s += `\n   Tallerista: ${esc(it.tallerista_nombre)}${it.tallerista_id ? "" : " (nuevo)"}`;
   if (it.foto) s += " · 📷";
   return s;
 }
@@ -147,6 +147,7 @@ function resumenSobre(d: Datos) {
     `Tipo: <b>${TIPOS[d.tipo!]}</b>\nFotos: ${fotos}\n`;
   d.items.forEach((it, i) => (s += `\n${i + 1}. ${resumenItem(it, d.tipo)}`));
   if (d.tipo === "presupuesto") s += "\n\nCada ítem queda Pendiente hasta que el cliente acepte o rechace su presupuesto.";
+  if (d.tipo === "devolucion") s += "\n\nQueda Listo para facturar y va en la factura como “Devolución”, sin cargo.";
   if (d.tipo === "presupuesto" && fotos === 1) s += "\n\n⚠️ El presupuesto tiene <b>una sola foto</b>. Si querés agregar otra, mandala ahora; si no, ingresalo así.";
   else s += "\n\n(Si querés sumar otra foto del sobre, mandala ahora.)";
   return s;
@@ -155,7 +156,8 @@ function resumenSobre(d: Datos) {
 // ---------- Avance entre pasos ----------
 function siguienteDeItem(b: Borrador) {
   // después de la descripción: presupuesto pide hechura/metal/peso; si no, tallerista
-  b.paso = b.datos.tipo === "presupuesto" ? "item_hechura" : "item_tallerista";
+  // devolución: no lleva tallerista
+  b.paso = b.datos.tipo === "presupuesto" ? "item_hechura" : b.datos.tipo === "devolucion" ? "item_menu" : "item_tallerista";
 }
 function despuesDe(b: Borrador, normal: string) {
   // si se estaba corrigiendo algo desde la revisión, vuelve a la revisión
@@ -389,8 +391,8 @@ async function ingresar(b: Borrador) {
       }
       const items = [];
       for (const it of d.items) {
-        let tallId = it.tallerista_id ?? null;
-        if (!tallId && it.tallerista_nombre?.trim()) {
+        let tallId = d.tipo === "devolucion" ? null : it.tallerista_id ?? null;
+        if (d.tipo !== "devolucion" && !tallId && it.tallerista_nombre?.trim()) {
           const [t] = await tx<{ id: number }[]>`select id from talleristas where lower(nombre) = lower(${it.tallerista_nombre.trim()})`;
           tallId = t?.id ?? (await tx<{ id: number }[]>`insert into talleristas (nombre) values (${it.tallerista_nombre.trim()}) returning id`)[0].id;
         }
