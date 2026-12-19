@@ -9,8 +9,6 @@ import { CamposPresupuesto, SelectorMoneda } from '../components'
 // Pestañas: las de ítems (taller, pendientes) muestran el sobre si alguno de sus ítems está en ese estado
 const PESTANAS = [
   ['todos', 'Sobres'],
-  ['taller', 'En taller'],
-  ['pendientes', 'Pendientes'],
   ['listos', 'Listos para facturar'],
   ['facturados', 'Facturados'],
   ['talleristas', 'Talleristas'],
@@ -230,7 +228,7 @@ export default function Sobres({ params }) {
             <div key={g.id} className="grupo-cliente">
               <div className="grupo-cliente-cab"><span className="punto-cliente" style={{ background: colorCliente(g.id) }} />{g.nombre}<span className="meta">{g.sobres.length} {g.sobres.length === 1 ? 'sobre' : 'sobres'}</span></div>
               <div className="lista">
-                {g.sobres.map((t) => <Tarjeta key={t.id} t={t} abrir={() => setDetalleId(t.id)} />)}
+                {g.sobres.map((t) => <Tarjeta key={t.id} t={t} abrir={() => setDetalleId(t.id)} recargar={() => cargar(true)} />)}
               </div>
             </div>
           ))}
@@ -238,7 +236,7 @@ export default function Sobres({ params }) {
       ) : (
         <div className="lista">
           {visibles.map((t) => (
-            <Tarjeta key={t.id} t={t} abrir={() => setDetalleId(t.id)}
+            <Tarjeta key={t.id} t={t} abrir={() => setDetalleId(t.id)} recargar={() => cargar(true)}
               marcado={tab[0] === 'listos' ? marcados.includes(t.id) : null} marcar={(si) => marcar(t.id, si)} />
           ))}
         </div>
@@ -429,7 +427,7 @@ function ChipSobre({ t }) {
 }
 
 // ---------- Tarjeta de un sobre: solo número, quién lo tiene y desde cuándo (color del cliente) ----------
-function Tarjeta({ t, abrir, marcado, marcar }) {
+function Tarjeta({ t, abrir, marcado, marcar, recargar }) {
   // Un renglón por tallerista que tiene ítems del sobre ahora
   const enTaller = {}
   t.items.filter((i) => i.estado === 'taller').forEach((i) => {
@@ -445,6 +443,22 @@ function Tarjeta({ t, abrir, marcado, marcar }) {
 
   const nombres = t.items.map((i) => i.nombre || i.descripcion).filter(Boolean)
   const [foto, setFoto] = useState(null)
+  // Prórroga directo desde la miniatura, sin abrir el sobre
+  const [prorroga, setProrroga] = useState(null) // null = cerrado; texto = días que se están escribiendo
+  const [guardandoP, setGuardandoP] = useState(false)
+  const parar = (e) => e.stopPropagation()
+  async function darProrroga(e) {
+    e.preventDefault(); e.stopPropagation()
+    const n = parseInt(prorroga, 10)
+    if (!n || n < 1 || n > 365) return
+    const d = new Date(hoyAR() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n)
+    setGuardandoP(true)
+    const { error } = await sb.from('trabajos').update({ prorroga_hasta: d.toISOString().slice(0, 10) }).eq('id', t.id)
+    setGuardandoP(false)
+    if (error) return alert(errorMsg(error))
+    setProrroga(null)
+    recargar?.()
+  }
   useEffect(() => {
     if (!foto) return
     const tecla = (e) => { if (e.key === 'Escape') setFoto(null) }
@@ -468,6 +482,15 @@ function Tarjeta({ t, abrir, marcado, marcar }) {
       </div>
       {nombres.length > 0 && <div className="tile-items">{nombres.join(' · ')}</div>}
       {roja && <div className="tile-alerta" title={alerta.taller ? 'Reclamar al tallerista' : 'Reclamar respuesta al cliente'}>⚠ Reclamar · {alerta.dias} días</div>}
+      {roja && !['facturado', 'entregado'].includes(t.estado) && (prorroga === null ? (
+        <button type="button" className="tile-btn-prorroga" onClick={(e) => { parar(e); setProrroga('') }}>Dar prórroga</button>
+      ) : (
+        <form className="tile-form-prorroga" onClick={parar} onSubmit={darProrroga}>
+          <input inputMode="numeric" value={prorroga} onChange={(e) => setProrroga(e.target.value.replace(/\D/g, ''))} placeholder="Días" autoFocus aria-label="Días de prórroga" />
+          <button className="btn ok chico" disabled={!parseInt(prorroga, 10) || guardandoP}>{guardandoP ? '…' : 'OK'}</button>
+          <button type="button" className="btn suave chico" onClick={(e) => { parar(e); setProrroga(null) }} aria-label="Cancelar">×</button>
+        </form>
+      ))}
       {!roja && alerta?.prorroga && <div className="tile-prorroga">Prórroga hasta {dma(t.prorroga_hasta)}</div>}
       <div className="tile-pie">
         <div className="tile-estados">
@@ -477,7 +500,13 @@ function Tarjeta({ t, abrir, marcado, marcar }) {
           {(t.estado === 'facturado' || t.estado === 'entregado') && <span className="estado-tile est-fact">{t.estado === 'entregado' ? 'Entregado' : 'Fact. ' + t.factura_id}</span>}
           {t.estado === 'rechazado' && <span className="estado-tile est-fact">{otro}</span>}
         </div>
-        {t.foto_path && <a href="#" className="ver-foto" onClick={verFoto}>Ver foto</a>}
+        {t.foto_path && (
+          <button type="button" className="ver-foto" onClick={verFoto} aria-label="Ver foto" title="Ver foto">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="2.5" /><circle cx="9" cy="10" r="1.8" /><path d="M21 16l-5-5-8.5 8.5" />
+            </svg>
+          </button>
+        )}
       </div>
       {/* Ventana emergente a pantalla completa (fuera del recuadro, para que no quede chica adentro) */}
       {foto && createPortal(

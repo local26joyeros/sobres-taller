@@ -785,3 +785,23 @@ input:not([type=checkbox]):not([type=radio]), select { min-height: 42px; }
 /* Barritas separadoras entre Movimientos | Sobres | Vencimientos y pagos */
 .sistemas .sis-tab + .sis-tab{position:relative}
 .sistemas .sis-tab + .sis-tab::before{content:"";position:absolute;left:-3.5px;top:50%;height:16px;margin-top:-9px;width:1px;background:var(--s-line, #cfd8d5)}
+
+/* Miniatura del sobre: ícono de foto y prórroga sin abrir el sobre */
+.ver-foto { display: inline-flex; align-items: center; justify-content: center; background: none; border: 0; cursor: pointer; text-decoration: none; padding: .15rem; }
+.tile-btn-prorroga { align-self: flex-start; background: #fff; color: #B71C1C; border: 1px solid #ffffffaa; border-radius: 6px; font-weight: 700; font-size: .78rem; padding: .2rem .55rem; cursor: pointer; }
+.tile-btn-prorroga:hover { background: #ffecec; }
+.tile-form-prorroga { display: flex; gap: 4px; align-items: center; }
+.tile-form-prorroga input { width: 64px; padding: .2rem .35rem; font-size: .85rem; }
+
+/* Cuenta del cliente: facturas emitidas */
+.facturas-cliente { margin-top: 1.2rem; }
+.facturas-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.facturas-cab .botones-par { display: flex; align-items: center; gap: 6px; }
+.facturas-cab .btn svg { vertical-align: -3px; }
+.facturas-lista tr.elegida td { background: var(--hundido, #eef3f2); }
+.facturas-lista td.c-check, .facturas-lista th.c-check { width: 32px; }
+.acciones-factura { white-space: nowrap; text-align: right; }
+.icono-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--linea, #D5DEDB); background: var(--papel, #fff); color: var(--tinta, #15211F); cursor: pointer; margin-left: 4px; }
+.icono-btn:hover { background: var(--hundido, #eef3f2); }
+.icono-btn:disabled { opacity: .5; cursor: default; }
+.acciones-cuenta { margin: 1rem 0; display: flex; gap: 8px; }

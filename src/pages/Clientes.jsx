@@ -1,5 +1,6 @@
-import { useEffect, useState, useCallback } from 'react'
-import { sb, ESTADOS, errorMsg, fecha, fechaCorta, gramos, gramosFino, plata, num, ir } from '../lib'
+import { useEffect, useState, useCallback, useRef } from 'react'
+import { pdfFacturas, nombreArchivo, descargar } from '../facturaPdf'
+import { sb, errorMsg, fecha, fechaCorta, gramos, gramosFino, plata, num, ir } from '../lib'
 
 const COLS = [
   ['hechuras', 'Hechuras ($)', 'p'],
@@ -86,7 +87,9 @@ function Cuenta({ id }) {
   const [cli, setCli] = useState(null)
   const [saldo, setSaldo] = useState(null)
   const [movs, setMovs] = useState([])
-  const [sobres, setSobres] = useState([])
+  const [facturas, setFacturas] = useState([])
+  const [elegidas, setElegidas] = useState([])
+  const [verMovs, setVerMovs] = useState(false)
   const [form, setForm] = useState(vacio)
   const [edit, setEdit] = useState(null)
   const [error, setError] = useState('')
@@ -94,14 +97,36 @@ function Cuenta({ id }) {
   const [formMov, setFormMov] = useState(false)
 
   const cargar = useCallback(async () => {
-    const [c, s, m, t] = await Promise.all([
+    const [c, s, m, t, l] = await Promise.all([
       sb.from('clientes').select('*').eq('id', id).single(),
       sb.from('saldos_clientes').select('*').eq('cliente_id', id).single(),
       sb.from('movimientos_cuenta').select('*').eq('cliente_id', id).order('fecha').order('id'),
-      sb.from('trabajos').select('id,nro_sobre,estado,ingresado_en,descripcion').eq('cliente_id', id).neq('estado', 'entregado').order('ingresado_en', { ascending: false }),
+      sb.from('trabajos').select('factura_id').eq('cliente_id', id).not('factura_id', 'is', null),
+      sb.from('facturas').select('id').eq('cliente_id', id).eq('libre', true),
     ])
     if (c.error) setError(errorMsg(c.error))
-    setCli(c.data); setSaldo(s.data); setMovs(m.data || []); setSobres(t.data || [])
+    setCli(c.data); setSaldo(s.data); setMovs(m.data || [])
+    // Facturas emitidas a este cliente (de sobres y hechas de cero), con sus totales
+    const ids = [...new Set([...(t.data || []).map((x) => x.factura_id), ...(l.data || []).map((x) => x.id)])]
+    if (!ids.length) return setFacturas([])
+    const [f, fl, fa] = await Promise.all([
+      sb.from('facturas').select('id,facturado_en,libre,moneda,notas').in('id', ids).order('id', { ascending: false }),
+      sb.from('factura_lineas').select('factura_id,devolucion,hechura,moneda,metal,peso_fino,trabajos(nro_sobre)').in('factura_id', ids),
+      sb.from('factura_articulos').select('factura_id,descripcion,subtotal').in('factura_id', ids).order('orden'),
+    ])
+    setFacturas((f.data || []).map((x) => {
+      const ls = (fl.data || []).filter((r) => r.factura_id === x.id)
+      const as = (fa.data || []).filter((r) => r.factura_id === x.id)
+      const cob = ls.filter((r) => !r.devolucion)
+      const suma = (cond, campo) => cob.filter(cond).reduce((acc, r) => acc + Number(r[campo] || 0), 0)
+      return {
+        ...x,
+        detalle: x.libre ? as.map((a) => a.descripcion).join(' · ') : 'Sobres ' + [...new Set(ls.map((r) => r.trabajos?.nro_sobre))].sort((a, b) => String(a).localeCompare(String(b), 'es', { numeric: true })).join(', '),
+        ars: x.libre ? (x.moneda !== 'USD' ? as.reduce((acc, a) => acc + Number(a.subtotal), 0) : 0) : suma((r) => r.moneda === 'ARS', 'hechura'),
+        usd: x.libre ? (x.moneda === 'USD' ? as.reduce((acc, a) => acc + Number(a.subtotal), 0) : 0) : suma((r) => r.moneda === 'USD', 'hechura'),
+        oro: suma((r) => r.metal === 'oro', 'peso_fino'),
+      }
+    }))
   }, [id])
   useEffect(() => { cargar() }, [cargar])
 
@@ -183,6 +208,13 @@ function Cuenta({ id }) {
         </div>
         <p className="ayuda">Positivo = el cliente debe · negativo = a favor del cliente.</p>
 
+        <FacturasCliente facturas={facturas} elegidas={elegidas} setElegidas={setElegidas} cliente={cli} />
+      </div>
+
+      <div className="no-print acciones-cuenta">
+        <button className="btn suave" onClick={() => setVerMovs((v) => !v)}>{verMovs ? 'Ocultar movimientos' : 'Ver movimientos de la cuenta'}</button>
+      </div>
+      {verMovs && <div className="hoja no-print">
         <h2>Movimientos</h2>
         <div className="tabla-scroll">
           <table className="tabla impresion movs">
@@ -206,7 +238,7 @@ function Cuenta({ id }) {
           </table>
         </div>
         {movs.length === 0 && <div className="vacio">Sin movimientos. Si este cliente ya tenía saldo, cargalo abajo como “Saldo inicial”.</div>}
-      </div>
+      </div>}
 
       {ok && !formMov && <div className="ok no-print">{ok}</div>}
       {!formMov && <button className="btn primario no-print abrir-mov" onClick={() => { setFormMov(true); setOk('') }}>Registrar movimiento</button>}
@@ -239,18 +271,147 @@ function Cuenta({ id }) {
         <button type="button" className="btn suave" onClick={() => setFormMov(false)}>Cancelar</button>
       </form>}
 
-      {sobres.length > 0 && (
-        <div className="no-print">
-          <h2>Sobres en curso</h2>
-          <table className="tabla">
+    </section>
+  )
+}
+
+// ---------- Facturas emitidas al cliente: elegir, compartir (WhatsApp, mail…) o imprimir ----------
+const IconoCompartir = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 3v12" /><path d="M7.5 7.5 12 3l4.5 4.5" /><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8" />
+  </svg>
+)
+const IconoImprimir = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M7 9V3h10v6" /><rect x="3" y="9" width="18" height="8" rx="2" /><path d="M7 14h10v7H7z" />
+  </svg>
+)
+
+function FacturasCliente({ facturas, elegidas, setElegidas, cliente }) {
+  const [trabajando, setTrabajando] = useState(null)
+  const [aviso, setAviso] = useState(null) // { archivo, ids } cuando el celular/compu no deja compartir directo
+  const listo = useRef({}) // PDFs ya armados, para compartir al instante
+  const todas = facturas.length > 0 && elegidas.length === facturas.length
+  const marcar = (id, si) => setElegidas((xs) => (si ? [...new Set([...xs, id])] : xs.filter((x) => x !== id)))
+
+  async function armar(ids) {
+    const clave = ids.join(',')
+    if (!listo.current[clave]) {
+      const blob = await pdfFacturas(ids)
+      listo.current[clave] = new File([blob], nombreArchivo(ids), { type: 'application/pdf' })
+    }
+    return listo.current[clave]
+  }
+
+  async function compartir(ids) {
+    setTrabajando('compartir')
+    try {
+      const archivo = await armar(ids)
+      const titulo = ids.length === 1 ? `Factura N.º ${ids[0]}` : `Facturas N.º ${ids.join(', ')}`
+      if (navigator.canShare?.({ files: [archivo] })) {
+        try {
+          await navigator.share({ files: [archivo], title: titulo, text: `${titulo} — Local 26` })
+          return
+        } catch (e) {
+          if (e.name === 'AbortError') return
+          // Algunos navegadores piden tocar de nuevo (el PDF ya quedó armado)
+          return setAviso({ archivo, ids, titulo, reintentar: true })
+        }
+      }
+      setAviso({ archivo, ids, titulo, reintentar: false })
+    } catch (e) {
+      alert('No se pudo armar el PDF: ' + errorMsg(e))
+    } finally {
+      setTrabajando(null)
+    }
+  }
+
+  async function imprimirVarias(ids) {
+    if (ids.length === 1) return ir('facturados', { factura: ids[0], imprimir: 'factura' })
+    const ventana = window.open('', '_blank')
+    setTrabajando('imprimir')
+    try {
+      const archivo = await armar(ids)
+      const url = URL.createObjectURL(archivo)
+      if (ventana) ventana.location.href = url
+      else descargar(archivo, archivo.name)
+    } catch (e) {
+      ventana?.close()
+      alert('No se pudo armar el PDF: ' + errorMsg(e))
+    } finally {
+      setTrabajando(null)
+    }
+  }
+
+  const texto = (a) => encodeURIComponent(`Hola${cliente?.nombre ? ' ' + cliente.nombre : ''}, te envío la ${a.titulo.toLowerCase()} de Local 26.`)
+
+  return (
+    <div className="facturas-cliente">
+      <div className="facturas-cab">
+        <h2>Facturas emitidas</h2>
+        {elegidas.length > 0 && (
+          <div className="no-print botones-par">
+            <span className="meta">{elegidas.length} elegida{elegidas.length > 1 ? 's' : ''}</span>
+            <button className="btn primario chico" onClick={() => compartir(elegidas)} disabled={!!trabajando}><IconoCompartir /> {trabajando === 'compartir' ? 'Armando…' : 'Compartir'}</button>
+            <button className="btn primario chico" onClick={() => imprimirVarias(elegidas)} disabled={!!trabajando}><IconoImprimir /> {trabajando === 'imprimir' ? 'Armando…' : 'Imprimir'}</button>
+          </div>
+        )}
+      </div>
+      {facturas.length === 0 ? <div className="vacio">Todavía no hay facturas emitidas a este cliente.</div> : (
+        <div className="tabla-scroll">
+          <table className="tabla impresion facturas-lista">
+            <thead>
+              <tr>
+                <th className="no-print c-check"><input type="checkbox" checked={todas} onChange={(e) => setElegidas(e.target.checked ? facturas.map((f) => f.id) : [])} aria-label="Elegir todas" /></th>
+                <th>N.º</th><th>Fecha</th><th>Detalle</th><th className="d">Hechura</th><th className="d">Oro fino</th><th className="no-print" />
+              </tr>
+            </thead>
             <tbody>
-              {sobres.map((s) => (
-                <tr key={s.id}><td><b>{s.nro_sobre}</b></td><td>{ESTADOS[s.estado]}</td><td className="meta">{s.descripcion}</td><td>{fechaCorta(s.ingresado_en)}</td></tr>
+              {facturas.map((f) => (
+                <tr key={f.id} className={elegidas.includes(f.id) ? 'elegida' : ''}>
+                  <td className="no-print c-check"><input type="checkbox" checked={elegidas.includes(f.id)} onChange={(e) => marcar(f.id, e.target.checked)} aria-label={'Elegir factura ' + f.id} /></td>
+                  <td><a href={'#/facturados?factura=' + f.id}><b>{f.id}</b></a></td>
+                  <td>{fechaCorta(f.facturado_en)}</td>
+                  <td className="meta">{f.detalle || '—'}</td>
+                  <td className="d">{[f.ars ? `${plata(f.ars)} $` : '', f.usd ? `${plata(f.usd)} U$s` : ''].filter(Boolean).map((x) => <div key={x}>{x}</div>)}{!f.ars && !f.usd && '—'}</td>
+                  <td className="d">{f.oro ? gramosFino(f.oro) : '—'}</td>
+                  <td className="no-print acciones-factura">
+                    <button className="icono-btn" title="Compartir (WhatsApp, mail…)" aria-label={'Compartir factura ' + f.id} onClick={() => compartir([f.id])} disabled={!!trabajando}><IconoCompartir /></button>
+                    <button className="icono-btn" title="Imprimir" aria-label={'Imprimir factura ' + f.id} onClick={() => ir('facturados', { factura: f.id, imprimir: 'factura' })}><IconoImprimir /></button>
+                  </td>
+                </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
-    </section>
+
+      {aviso && (
+        <div className="modal-fondo centrado no-print" onClick={(e) => e.target === e.currentTarget && setAviso(null)}>
+          <div className="modal card">
+            <h2>{aviso.titulo}</h2>
+            {aviso.reintentar ? (
+              <>
+                <p>El PDF está listo. Tocá “Compartir” para elegir WhatsApp, mail u otra app.</p>
+                <div className="botones-fila">
+                  <button className="btn suave" onClick={() => setAviso(null)}>Cerrar</button>
+                  <button className="btn primario" onClick={async () => { try { await navigator.share({ files: [aviso.archivo], title: aviso.titulo }); setAviso(null) } catch (e) { if (e.name !== 'AbortError') setAviso({ ...aviso, reintentar: false }) } }}>Compartir</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p>Este navegador no deja adjuntar archivos al compartir. Descargá el PDF y adjuntalo en el mensaje:</p>
+                <div className="botones-fila">
+                  <button className="btn" onClick={() => descargar(aviso.archivo, aviso.archivo.name)}>Descargar PDF</button>
+                  <a className="btn" href={'https://wa.me/?text=' + texto(aviso)} target="_blank" rel="noreferrer">Abrir WhatsApp</a>
+                  <a className="btn" href={`mailto:?subject=${encodeURIComponent(aviso.titulo + ' — Local 26')}&body=${texto(aviso)}`}>Abrir mail</a>
+                  <button className="btn suave" onClick={() => setAviso(null)}>Cerrar</button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
   )
 }

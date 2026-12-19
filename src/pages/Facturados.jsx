@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { sb, METALES, cargarListas, errorMsg, fecha, fechaCorta, gramos, gramosFino, hechura, plata } from '../lib'
 
 const COLS = [['hechuras', 'Hechuras ($)', 'p'], ['dolares', 'Dólares', 'p'], ['oro_fino', 'Oro fino', 'g'], ['granalla', 'Granalla', 'g'], ['platino', 'Platino', 'g'], ['plata_fina', 'Plata fina', 'g']]
@@ -17,6 +17,8 @@ function imprimir(modo) {
 
 export default function Facturados({ params }) {
   const facturaParam = params.get('factura') || ''
+  const imprimirParam = params.get('imprimir') || ''
+  const yaImpreso = useRef(false)
   const [facturas, setFacturas] = useState([])
   const [clientes, setClientes] = useState([])
   const [factura, setFactura] = useState(facturaParam)
@@ -71,6 +73,13 @@ export default function Facturados({ params }) {
       setCargando(false)
     })()
   }, [factura, desde, hasta, cliente, moneda])
+
+  // Viene de la cuenta del cliente con "Imprimir": abre la factura y la imprime sola
+  useEffect(() => {
+    if (!imprimirParam || yaImpreso.current || cargando || String(factura) !== String(facturaParam)) return
+    yaImpreso.current = true
+    setTimeout(() => imprimir(imprimirParam), 400)
+  }, [imprimirParam, cargando, factura, facturaParam])
 
   const cobradas = filas.filter((r) => !r.devolucion)
   const nSobres = new Set(filas.map((r) => r.trabajo_id)).size
