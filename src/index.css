@@ -807,3 +807,5 @@ input:not([type=checkbox]):not([type=radio]), select { min-height: 42px; }
 .acciones-cuenta { margin: 1rem 0; display: flex; gap: 8px; }
 .pestanas .pestanas-sep { flex: 1 1 auto; }
 main > .pestanas { padding-right: 3.4rem; }
+.pestanas { align-items: center; }
+.pestanas a.btn-ingreso { padding: .45rem .9rem; border-bottom: 0; margin: .2rem 0; color: var(--acento-tinta); font-weight: 600; }

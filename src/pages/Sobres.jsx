@@ -1044,18 +1044,20 @@ function ItemDetalle({ it, t, total, ctx, recargar }) {
   )
 }
 
+// Vistas que van en la barra (las demás siguen en el menú)
+const EN_BARRA = ['todos', 'listos', 'clientes']
+
 // Barra de vistas, siempre a la vista (también en Nuevo ingreso, Facturación, etc.)
 export function BarraVistas({ activo, conteo = {} }) {
   return (
     <div className="pestanas no-print">
-      {PESTANAS.map(([k, t]) => (
+      {PESTANAS.filter(([k]) => EN_BARRA.includes(k)).map(([k, t]) => (
         <a key={k} href={'#/sobres?tab=' + k} className={activo === k ? 'activo' : ''}>
           {t}{conteo[k] ? <span className="contador">{conteo[k]}</span> : null}
         </a>
       ))}
       <span className="pestanas-sep" />
-      <a href="#/ingreso" className={activo === 'ingreso' ? 'activo' : ''}>+ Nuevo ingreso</a>
-      <a href="#/facturacion" className={activo === 'facturacion' ? 'activo' : ''}>Facturación</a>
+      <a href="#/ingreso" className="btn primario chico btn-ingreso">+ Nuevo ingreso</a>
     </div>
   )
 }
