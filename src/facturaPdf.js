@@ -64,13 +64,13 @@ function cuerpoSobres(doc, d) {
   const nSobres = new Set(d.filas.map((r) => r.trabajo_id)).size
   autoTable(doc, {
     ...estilos, startY: 36,
-    head: [['N.º sobre', 'Ítem', 'Peso oro 18k', 'Oro fino', 'Plata / platino fino', 'Hechura']],
+    head: [['N.º sobre', 'Ítem', 'Peso oro 18k', 'Oro fino', 'Granalla / platino', 'Hechura']],
     body,
     foot: [[
       { content: `Totales (${nSobres} sobre${nSobres === 1 ? '' : 's'})`, colSpan: 2 },
       gramos(sum((r) => (r.metal === 'oro' ? r.peso : 0))),
       gramosFino(sum((r) => (r.metal === 'oro' ? r.peso_fino : 0))),
-      [plataF > 0 ? `${gramosFino(plataF)} plata` : '', platinoF > 0 ? `${gramosFino(platinoF)} platino` : ''].filter(Boolean).join('\n') || '—',
+      [plataF > 0 ? `${gramosFino(plataF)} granalla` : '', platinoF > 0 ? `${gramosFino(platinoF)} platino` : ''].filter(Boolean).join('\n') || '—',
       [ars ? `$ ${plata(ars)}` : '', usd ? `US$ ${plata(usd)}` : ''].filter(Boolean).join('\n') || '—',
     ]],
     columnStyles: { 0: { fontStyle: 'bold', cellWidth: 20 }, 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' } },

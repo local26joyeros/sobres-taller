@@ -23,7 +23,7 @@ export const TIPOS = {
   devolucion: 'Devolución',
 }
 
-export const METALES = { oro: 'Oro', plata: 'Plata', platino: 'Platino' }
+export const METALES = { oro: 'Oro', plata: 'Granalla', platino: 'Platino' }
 export const MONEDAS = { ARS: 'Pesos', USD: 'Dólares' }
 
 const nf2 = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -89,7 +89,7 @@ export const estadoTexto = (t) =>
   t.estado === 'taller' && t.tallerista ? `En taller (${t.tallerista})` : ESTADOS[t.estado]
 
 export const etiquetaPeso = (metal) =>
-  metal === 'oro' ? 'Peso oro 18k (g)' : metal === 'plata' ? 'Peso plata fina (g)' : 'Peso platino fino (g)'
+  metal === 'oro' ? 'Peso oro 18k (g)' : metal === 'plata' ? 'Peso granalla (g)' : 'Peso platino fino (g)'
 
 export const hoyAR = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10)
 

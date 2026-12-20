@@ -374,7 +374,7 @@ export default function Facturacion({ params }) {
               <span><small>Hechura $</small><b>{fmtHechura(totalH('ARS'), 'ARS')}</b></span>
               <span><small>Hechura US$</small><b>{fmtHechura(totalH('USD'), 'USD')}</b></span>
               <span><small>Oro fino</small><b>{gramosFino(totalFino('oro'))}</b></span>
-              <span><small>Plata fina</small><b>{gramosFino(totalFino('plata'))}</b></span>
+              <span><small>Granalla</small><b>{gramosFino(totalFino('plata'))}</b></span>
               <span><small>Platino</small><b>{gramosFino(totalFino('platino'))}</b></span>
             </div>
             <button className="btn primario" onClick={facturar} disabled={facturando || !(elegidos.length + nuevosElegidos.length)}>
@@ -426,7 +426,7 @@ function RevisionFactura({ r, cliente, totales, onVolver, onConfirmar, guardando
                 <td colSpan={3}>Totales</td>
                 <td className="d">
                   {totales.oro > 0 && <div>{g(totales.oro)} oro</div>}
-                  {totales.plata > 0 && <div>{g(totales.plata)} plata</div>}
+                  {totales.plata > 0 && <div>{g(totales.plata)} granalla</div>}
                   {totales.platino > 0 && <div>{g(totales.platino)} platino</div>}
                 </td>
                 <td className="d">

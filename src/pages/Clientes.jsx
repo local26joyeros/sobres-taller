@@ -8,9 +8,8 @@ const COLS = [
   ['oro_fino', 'Oro fino', 'g'],
   ['granalla', 'Granalla', 'g'],
   ['platino', 'Platino', 'g'],
-  ['plata_fina', 'Plata fina', 'g'],
 ]
-const FINOS = ['oro_fino', 'plata_fina', 'platino']
+const FINOS = ['oro_fino', 'platino']
 const fmt = (tipo, v, k) => (tipo === 'g' ? (FINOS.includes(k) ? gramosFino(v) : gramos(v)) : (k === 'dolares' ? 'U$s ' : '$ ') + plata(v))
 const TIPOS_MOV = {
   apertura: 'Saldo inicial',

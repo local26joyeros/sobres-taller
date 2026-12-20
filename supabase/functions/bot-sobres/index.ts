@@ -31,7 +31,7 @@ type Borrador = { chat_id: number; paso: string; datos: Datos };
 type Boton = { text: string; callback_data?: string; url?: string };
 
 const TIPOS = { presupuesto: "Presupuesto", taller: "Taller", trabajo_nuevo: "Trabajo nuevo", devolucion: "Devolución" } as const;
-const METALES = { oro: "Oro", plata: "Plata", platino: "Platino" } as const;
+const METALES = { oro: "Oro", plata: "Granalla", platino: "Platino" } as const;
 
 // ---------- Utilidades ----------
 const esc = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -40,7 +40,7 @@ const nf3 = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 3 });
 const nf1 = new Intl.NumberFormat("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const hechuraTxt = (v?: number | null, m?: string) => (v == null ? "sin hechura" : (m === "USD" ? "US$ " : "$ ") + nf2.format(v));
 const fino = (metal?: string, peso?: number | null) => (peso == null ? null : Math.round((metal === "oro" ? peso * 0.825 : peso) * 10) / 10);
-const etiquetaPeso = (m?: string) => (m === "oro" ? "Peso oro 18k (g)" : m === "plata" ? "Peso plata fina (g)" : "Peso platino fino (g)");
+const etiquetaPeso = (m?: string) => (m === "oro" ? "Peso oro 18k (g)" : m === "plata" ? "Peso granalla (g)" : "Peso platino fino (g)");
 
 /** Acepta "3,25", "3.25", "12.500" o "12.500,50" (igual que el sitio). NaN si no es un número. */
 function num(s: string): number {
