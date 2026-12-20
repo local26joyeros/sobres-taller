@@ -11,7 +11,7 @@ const COLS = [
   ['plata_fina', 'Plata fina', 'g'],
 ]
 const FINOS = ['oro_fino', 'plata_fina', 'platino']
-const fmt = (tipo, v, k) => (tipo === 'g' ? (FINOS.includes(k) ? gramosFino(v) : gramos(v)) : plata(v) + (k === 'dolares' ? ' U$s' : ' $'))
+const fmt = (tipo, v, k) => (tipo === 'g' ? (FINOS.includes(k) ? gramosFino(v) : gramos(v)) : (k === 'dolares' ? 'U$s ' : '$ ') + plata(v))
 const TIPOS_MOV = {
   apertura: 'Saldo inicial',
   facturacion: 'Facturación',
@@ -373,7 +373,7 @@ function FacturasCliente({ facturas, elegidas, setElegidas, cliente }) {
                   <td><a href={'#/facturados?factura=' + f.id}><b>{f.id}</b></a></td>
                   <td>{fechaCorta(f.facturado_en)}</td>
                   <td className="meta">{f.detalle || '—'}</td>
-                  <td className="d">{[f.ars ? `${plata(f.ars)} $` : '', f.usd ? `${plata(f.usd)} U$s` : ''].filter(Boolean).map((x) => <div key={x}>{x}</div>)}{!f.ars && !f.usd && '—'}</td>
+                  <td className="d">{[f.ars ? `$ ${plata(f.ars)}` : '', f.usd ? `U$s ${plata(f.usd)}` : ''].filter(Boolean).map((x) => <div key={x}>{x}</div>)}{!f.ars && !f.usd && '—'}</td>
                   <td className="d">{f.oro ? gramosFino(f.oro) : '—'}</td>
                   <td className="no-print acciones-factura">
                     <button className="icono-btn" title="Compartir (WhatsApp, mail…)" aria-label={'Compartir factura ' + f.id} onClick={() => compartir([f.id])} disabled={!!trabajando}><IconoCompartir /></button>

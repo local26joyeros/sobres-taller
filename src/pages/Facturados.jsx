@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { sb, METALES, cargarListas, errorMsg, fecha, fechaCorta, gramos, gramosFino, hechura, plata } from '../lib'
 
 const COLS = [['hechuras', 'Hechuras ($)', 'p'], ['dolares', 'Dólares', 'p'], ['oro_fino', 'Oro fino', 'g'], ['granalla', 'Granalla', 'g'], ['platino', 'Platino', 'g'], ['plata_fina', 'Plata fina', 'g']]
-const valor = (tipo, v, k) => (!v ? '—' : ['oro_fino', 'plata_fina', 'platino'].includes(k) ? gramosFino(v) : tipo === 'g' ? gramos(v) : plata(v) + (k === 'dolares' ? ' U$s' : ' $'))
+const valor = (tipo, v, k) => (!v ? '—' : ['oro_fino', 'plata_fina', 'platino'].includes(k) ? gramosFino(v) : tipo === 'g' ? gramos(v) : (k === 'dolares' ? 'U$s ' : '$ ') + plata(v))
 
 const hoy = () => new Date().toISOString().slice(0, 10)
 const haceDias = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10)

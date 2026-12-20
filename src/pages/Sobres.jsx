@@ -7,8 +7,10 @@ import { ListaClientes } from './Clientes'
 import { CamposPresupuesto, SelectorMoneda } from '../components'
 
 // Pestañas: las de ítems (taller, pendientes) muestran el sobre si alguno de sus ítems está en ese estado
-const PESTANAS = [
+export const PESTANAS = [
   ['todos', 'Sobres'],
+  ['taller', 'En taller'],
+  ['pendientes', 'Pendientes'],
   ['listos', 'Listos para facturar'],
   ['facturados', 'Facturados'],
   ['talleristas', 'Talleristas'],
@@ -188,13 +190,7 @@ export default function Sobres({ params }) {
 
   return (
     <section>
-      <div className="pestanas">
-        {PESTANAS.map(([k, t]) => (
-          <a key={k} href={'#/sobres?tab=' + k} className={tab[0] === k ? 'activo' : ''}>
-            {t}{conteo[k] ? <span className="contador">{conteo[k]}</span> : null}
-          </a>
-        ))}
-      </div>
+      <BarraVistas activo={tab[0]} conteo={conteo} />
       {tab[0] !== 'talleristas' && tab[0] !== 'clientes' && (
         <div className="filtros">
           {tab[0] === 'todos' && <input placeholder="Buscar por sobre, cliente o descripción" value={buscar} onChange={(e) => setBuscar(e.target.value)} />}
@@ -1044,6 +1040,22 @@ function ItemDetalle({ it, t, total, ctx, recargar }) {
       {it.estado === 'listo' && !['facturado', 'entregado'].includes(t.estado) && (
         <button className="btn" onClick={devolver}>Devolver a taller</button>
       )}
+    </div>
+  )
+}
+
+// Barra de vistas, siempre a la vista (también en Nuevo ingreso, Facturación, etc.)
+export function BarraVistas({ activo, conteo = {} }) {
+  return (
+    <div className="pestanas no-print">
+      {PESTANAS.map(([k, t]) => (
+        <a key={k} href={'#/sobres?tab=' + k} className={activo === k ? 'activo' : ''}>
+          {t}{conteo[k] ? <span className="contador">{conteo[k]}</span> : null}
+        </a>
+      ))}
+      <span className="pestanas-sep" />
+      <a href="#/ingreso" className={activo === 'ingreso' ? 'activo' : ''}>+ Nuevo ingreso</a>
+      <a href="#/facturacion" className={activo === 'facturacion' ? 'activo' : ''}>Facturación</a>
     </div>
   )
 }

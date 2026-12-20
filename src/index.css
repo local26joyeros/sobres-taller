@@ -805,3 +805,5 @@ input:not([type=checkbox]):not([type=radio]), select { min-height: 42px; }
 .icono-btn:hover { background: var(--hundido, #eef3f2); }
 .icono-btn:disabled { opacity: .5; cursor: default; }
 .acciones-cuenta { margin: 1rem 0; display: flex; gap: 8px; }
+.pestanas .pestanas-sep { flex: 1 1 auto; }
+main > .pestanas { padding-right: 3.4rem; }

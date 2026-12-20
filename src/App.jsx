@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { createBrowserClient } from '@supabase/ssr'
 import { sb, errorMsg } from './lib'
 import Ingreso from './pages/Ingreso'
-import Sobres from './pages/Sobres'
+import Sobres, { BarraVistas } from './pages/Sobres'
 import Facturacion from './pages/Facturacion'
 import Facturados from './pages/Facturados'
 import FacturaNueva from './pages/FacturaNueva'
@@ -137,6 +137,7 @@ export default function App() {
         <button className="ui-salir" onClick={salir}>Salir</button>
       </nav>
       <main>
+        {pagina !== 'sobres' && <BarraVistas activo={pagina} />}
         {pagina !== 'sobres' && (
           <a href="#/sobres" className="cerrar-pagina no-print" aria-label="Cerrar y volver a Sobres" title="Cerrar">×</a>
         )}
